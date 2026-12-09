@@ -90,6 +90,7 @@ export default function SecretSanta() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<Mode>("links");
   const [copied, setCopied] = useState<Set<string>>(new Set());
+  const [justCopied, setJustCopied] = useState<string | null>(null);
 
   const reset = () => {
     setPairs(null);
@@ -156,6 +157,8 @@ export default function SecretSanta() {
       window.prompt(`Copy ${giver}'s link`, url); // clipboard blocked (e.g. plain http)
     }
     setCopied((prev) => new Set(prev).add(giver));
+    setJustCopied(giver);
+    setTimeout(() => setJustCopied((g) => (g === giver ? null : g)), 1500);
   };
 
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -306,16 +309,22 @@ export default function SecretSanta() {
                           <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-full bg-ss-cranberry-500 font-ss-display text-sm font-semibold">
                             {initial(giver)}
                           </span>
-                          <span className="flex-1 truncate">{giver}</span>
+                          <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                            <span className="truncate">{giver}</span>
+                            {copied.has(giver) && (
+                              <span title="Link copied" className="text-ss-gold-400">
+                                <Icon name="check" size={14} />
+                                <span className="sr-only">(link copied)</span>
+                              </span>
+                            )}
+                          </span>
                           <button
                             onClick={() => copyLink(giver)}
                             aria-label={`Copy ${giver}'s link`}
-                            className={`${btn} h-9 px-3 text-sm ${
-                              copied.has(giver) ? "text-ss-gold-400" : "border border-ss-pine-500 hover:bg-ss-pine-700"
-                            }`}
+                            className={`${btn} h-9 border border-ss-pine-500 px-3 text-sm hover:bg-ss-pine-700 active:bg-ss-pine-600`}
                           >
-                            <Icon name={copied.has(giver) ? "check" : "link"} size={14} />
-                            {copied.has(giver) ? "Copied" : "Copy link"}
+                            <Icon name={justCopied === giver ? "check" : "link"} size={14} />
+                            <span aria-live="polite">{justCopied === giver ? "Copied" : copied.has(giver) ? "Copy again" : "Copy link"}</span>
                           </button>
                         </li>
                       ))}

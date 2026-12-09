@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { computeAccessibleName } from "dom-accessibility-api";
 import { decodeMatch, REVEAL_PATH } from "./link";
 import userEvent from "@testing-library/user-event";
@@ -235,5 +235,23 @@ describe("Send links", () => {
 
     await user.click(screen.getByRole("button", { name: /redraw/i }));
     expect(screen.getByText("0 of 2 links copied")).toBeInTheDocument(); // old links are stale
+  });
+
+  it("can copy the same link again, with fresh feedback each time", async () => {
+    const { user, ready } = setup("Ann", "Bob");
+    await ready;
+    await user.click(drawButton());
+    const copy = () => screen.getByRole("button", { name: "Copy Ann's link" });
+
+    await user.click(copy());
+    const first = await navigator.clipboard.readText();
+    await waitFor(() => expect(copy()).toHaveTextContent("Copy again"), { timeout: 3000 });
+
+    await navigator.clipboard.writeText("");
+    await user.click(copy());
+    expect(copy()).toHaveTextContent("Copied");
+    const second = await navigator.clipboard.readText();
+    expect(decodeMatch(new URL(second).hash.slice(1))).toEqual(decodeMatch(new URL(first).hash.slice(1)));
+    expect(screen.getByText("1 of 2 links copied")).toBeInTheDocument(); // still one person
   });
 });
