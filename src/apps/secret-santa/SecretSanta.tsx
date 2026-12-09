@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { drawPairs, pairKey } from "./draw";
+import { Envelope, initial } from "./Envelope";
 import { Icon } from "./icons";
+import { encodeMatch, REVEAL_PATH } from "./link";
 
 const YEAR = 2026;
 
@@ -12,7 +14,7 @@ const cranberryBtn = `${btn} bg-ss-cranberry-500 font-semibold text-ss-cream-50 
 const field = "w-full min-w-0 rounded-xl border border-ss-pine-600 bg-ss-pine-900 px-3.5 text-ss-cream-100 placeholder:text-ss-sage-500";
 const iconBtn = "grid size-[30px] shrink-0 place-items-center rounded-lg transition-colors hover:bg-ss-pine-700 hover:text-ss-cream-100";
 
-const initial = (name: string) => name[0].toUpperCase();
+const capitalize = (name: string) => name.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 function Pill({ children, gold }: { children: ReactNode; gold?: boolean }) {
   return (
@@ -25,6 +27,30 @@ function Pill({ children, gold }: { children: ReactNode; gold?: boolean }) {
     </span>
   );
 }
+
+function Progress({ value, max, label, text }: { value: number; max: number; label: string; text: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        className="h-2 min-w-40 flex-1 overflow-hidden rounded-full bg-ss-pine-900"
+      >
+        <div className="h-full rounded-full bg-ss-gold-400 transition-[width] duration-300" style={{ width: `${(value / max) * 100}%` }} />
+      </div>
+      <span className="text-sm text-ss-sage-300">{text}</span>
+    </div>
+  );
+}
+
+type Mode = "links" | "screen";
+const MODES: [Mode, string][] = [
+  ["links", "Send links"],
+  ["screen", "Pass the screen"],
+];
 
 function Panel(props: { n: number; title: string; subtitle?: string; actions?: ReactNode; main?: boolean; children: ReactNode }) {
   const { n, title, subtitle, actions, main, children } = props;
@@ -52,44 +78,6 @@ function Panel(props: { n: number; title: string; subtitle?: string; actions?: R
   );
 }
 
-function Envelope({ giver, receiver, open, onToggle }: { giver: string; receiver: string; open: boolean; onToggle: () => void }) {
-  const box = "relative h-[168px] w-full overflow-hidden rounded-2xl p-[18px] text-left transition-colors";
-  if (open)
-    return (
-      <button onClick={onToggle} aria-pressed className={`${box} flex flex-col justify-between bg-ss-cranberry-500 text-ss-cream-50`}>
-        <span className="flex items-center gap-2 text-sm">
-          <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-ss-cream-100 font-ss-display font-semibold text-ss-cranberry-600">
-            {initial(giver)}
-          </span>
-          <span className="truncate">{giver} gives to</span>
-        </span>
-        <span className="truncate font-ss-display text-[30px] leading-none font-semibold">{receiver}</span>
-        <span className="flex items-center gap-1.5 text-xs text-ss-blush">
-          <Icon name="gift" className="text-ss-gold-300" />
-          Tap to seal again
-        </span>
-      </button>
-    );
-  return (
-    <button onClick={onToggle} aria-pressed={false} className={`${box} bg-ss-cream-100 text-ss-pine-900 hover:bg-ss-cream-50`}>
-      <span aria-hidden className="absolute inset-x-0 top-0 h-16 bg-ss-cream-200 [clip-path:polygon(0_0,100%_0,50%_100%)]" />
-      <span
-        aria-hidden
-        className="absolute top-11 left-1/2 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-ss-cranberry-500 font-ss-display text-base font-semibold text-ss-cream-100"
-      >
-        {initial(giver)}
-      </span>
-      <span className="absolute inset-x-[18px] bottom-[18px]">
-        <span className="block truncate font-ss-display text-[22px] font-semibold">{giver}</span>
-        <span className="flex items-center gap-1.5 text-[13px] text-ss-ink-green">
-          <Icon name="lock" size={14} />
-          Sealed · tap to open
-        </span>
-      </span>
-    </button>
-  );
-}
-
 export default function SecretSanta() {
   const [names, setNames] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -100,16 +88,19 @@ export default function SecretSanta() {
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [peeked, setPeeked] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<Mode>("links");
+  const [copied, setCopied] = useState<Set<string>>(new Set());
 
   const reset = () => {
     setPairs(null);
     setRevealed(new Set());
     setPeeked(new Set());
+    setCopied(new Set());
     setError("");
   };
 
   const addName = () => {
-    const name = draft.trim();
+    const name = capitalize(draft.trim().replace(/\s+/g, " "));
     if (!name || names.some((n) => n.toLowerCase() === name.toLowerCase())) return;
     setNames([...names, name]);
     setDraft("");
@@ -149,6 +140,22 @@ export default function SecretSanta() {
     else next.add(name);
     setRevealed(next);
     setPeeked(new Set(peeked).add(name));
+  };
+
+  const allRevealed = names.length > 0 && revealed.size === names.length;
+  const toggleAll = () => {
+    setRevealed(allRevealed ? new Set() : new Set(names));
+    setPeeked(allRevealed ? peeked : new Set(names));
+  };
+
+  const copyLink = async (giver: string) => {
+    const url = `${location.origin}${REVEAL_PATH}#${encodeMatch({ giver, receiver: pairs![giver] })}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt(`Copy ${giver}'s link`, url); // clipboard blocked (e.g. plain http)
+    }
+    setCopied((prev) => new Set(prev).add(giver));
   };
 
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -247,13 +254,19 @@ export default function SecretSanta() {
             n={3}
             main
             title="The draw"
-            subtitle={pairs ? "Pass the screen around. Each person opens only their own envelope." : "Add everyone, set any rules, then draw."}
+            subtitle={
+              !pairs
+                ? "Add everyone, set any rules, then draw."
+                : mode === "links"
+                  ? "Send each person their own link. Only they will see their match."
+                  : "Pass the screen around. Each person opens only their own envelope."
+            }
             actions={
               <div className="flex flex-wrap gap-2">
-                {pairs && (
-                  <button onClick={() => setRevealed(new Set())} disabled={!revealed.size} className={outlineBtn}>
-                    <Icon name="eyeOff" />
-                    Hide all
+                {pairs && mode === "screen" && (
+                  <button onClick={toggleAll} className={outlineBtn}>
+                    <Icon name={allRevealed ? "eyeOff" : "eye"} />
+                    {allRevealed ? "Hide all" : "Show all"}
                   </button>
                 )}
                 <button onClick={draw} disabled={names.length < 2} className={cranberryBtn}>
@@ -270,28 +283,57 @@ export default function SecretSanta() {
             )}
             {pairs ? (
               <>
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(140px,30%),1fr))] gap-3">
-                  {names.map((giver) => (
-                    <li key={giver}>
-                      <Envelope giver={giver} receiver={pairs[giver]} open={revealed.has(giver)} onToggle={() => toggle(giver)} />
-                    </li>
+                <div role="tablist" aria-label="How to share" className="flex gap-1 self-start rounded-xl border border-ss-pine-700 bg-ss-pine-900 p-1">
+                  {MODES.map(([m, label]) => (
+                    <button
+                      key={m}
+                      role="tab"
+                      aria-selected={mode === m}
+                      onClick={() => setMode(m)}
+                      className={`rounded-lg px-3.5 py-1.5 text-sm transition-colors ${
+                        mode === m ? "bg-ss-pine-700 font-semibold text-ss-cream-100" : "text-ss-sage-400 hover:text-ss-cream-100"
+                      }`}
+                    >
+                      {label}
+                    </button>
                   ))}
-                </ul>
-                <div className="flex flex-wrap items-center gap-3">
-                  <div
-                    role="progressbar"
-                    aria-label="Envelopes opened"
-                    aria-valuemin={0}
-                    aria-valuemax={names.length}
-                    aria-valuenow={peeked.size}
-                    className="h-2 min-w-40 flex-1 overflow-hidden rounded-full bg-ss-pine-900"
-                  >
-                    <div className="h-full rounded-full bg-ss-gold-400 transition-[width] duration-300" style={{ width: `${(peeked.size / names.length) * 100}%` }} />
-                  </div>
-                  <span className="text-sm text-ss-sage-300">
-                    {peeked.size} of {names.length} have peeked
-                  </span>
                 </div>
+                {mode === "links" ? (
+                  <>
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
+                      {names.map((giver) => (
+                        <li key={giver} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-ss-pine-700 bg-ss-pine-900 p-1.5">
+                          <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-full bg-ss-cranberry-500 font-ss-display text-sm font-semibold">
+                            {initial(giver)}
+                          </span>
+                          <span className="flex-1 truncate">{giver}</span>
+                          <button
+                            onClick={() => copyLink(giver)}
+                            aria-label={`Copy ${giver}'s link`}
+                            className={`${btn} h-9 px-3 text-sm ${
+                              copied.has(giver) ? "text-ss-gold-400" : "border border-ss-pine-500 hover:bg-ss-pine-700"
+                            }`}
+                          >
+                            <Icon name={copied.has(giver) ? "check" : "link"} size={14} />
+                            {copied.has(giver) ? "Copied" : "Copy link"}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <Progress value={copied.size} max={names.length} label="Links copied" text={`${copied.size} of ${names.length} links copied`} />
+                  </>
+                ) : (
+                  <>
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(140px,30%),1fr))] gap-3">
+                      {names.map((giver) => (
+                        <li key={giver}>
+                          <Envelope giver={giver} receiver={pairs[giver]} open={revealed.has(giver)} onToggle={() => toggle(giver)} />
+                        </li>
+                      ))}
+                    </ul>
+                    <Progress value={peeked.size} max={names.length} label="Envelopes opened" text={`${peeked.size} of ${names.length} have peeked`} />
+                  </>
+                )}
               </>
             ) : (
               !error && (

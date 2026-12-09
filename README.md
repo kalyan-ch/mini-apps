@@ -13,6 +13,15 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
+## Test
+
+```bash
+npm test             # run once
+npm run test:watch   # rerun on save
+```
+
+Tests use Vitest and React Testing Library and sit next to the code they cover (`*.test.ts(x)`).
+
 ## Add an app
 
 1. Register it in `src/apps/registry.ts`, which adds its card to the home page.
