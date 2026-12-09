@@ -1,0 +1,65 @@
+/*
+ * Secret Santa "Pine Night" theme.
+ * Utilities are prefixed `ss-` (bg-ss-pine-900, font-ss-display, ...) and their
+ * values exist only inside `.secret-santa`, so nothing leaks to other apps.
+ */
+@theme inline {
+  --color-ss-pine-900: var(--ss-pine-900);
+  --color-ss-pine-800: var(--ss-pine-800);
+  --color-ss-pine-700: var(--ss-pine-700);
+  --color-ss-pine-600: var(--ss-pine-600);
+  --color-ss-pine-500: var(--ss-pine-500);
+  --color-ss-cream-50: var(--ss-cream-50);
+  --color-ss-cream-100: var(--ss-cream-100);
+  --color-ss-cream-200: var(--ss-cream-200);
+  --color-ss-sage-300: var(--ss-sage-300);
+  --color-ss-sage-400: var(--ss-sage-400);
+  --color-ss-sage-500: var(--ss-sage-500);
+  --color-ss-ink-green: var(--ss-ink-green);
+  --color-ss-gold-300: var(--ss-gold-300);
+  --color-ss-gold-400: var(--ss-gold-400);
+  --color-ss-cranberry-500: var(--ss-cranberry-500);
+  --color-ss-cranberry-600: var(--ss-cranberry-600);
+  --color-ss-blush: var(--ss-blush);
+  --color-ss-rule-bg: var(--ss-rule-bg);
+  --color-ss-rule-border: var(--ss-rule-border);
+  --color-ss-rule-icon: var(--ss-rule-icon);
+  --color-ss-rule-remove: var(--ss-rule-remove);
+  --font-ss-display: var(--ss-font-display);
+}
+
+.secret-santa {
+  --ss-pine-900: #13261d;
+  --ss-pine-800: #1c3529;
+  --ss-pine-700: #2d4d3d;
+  --ss-pine-600: #36594a;
+  --ss-pine-500: #4f7564;
+  --ss-cream-50: #fff6ea;
+  --ss-cream-100: #f4ebdd;
+  --ss-cream-200: #e9dcc6;
+  --ss-sage-300: #d6ddd3;
+  --ss-sage-400: #a9bbae;
+  --ss-sage-500: #8fa597;
+  --ss-ink-green: #4c6357;
+  --ss-gold-300: #f2cf85;
+  --ss-gold-400: #e2b864;
+  --ss-cranberry-500: #c2413b;
+  --ss-cranberry-600: #a2302b;
+  --ss-blush: #f6d3cc;
+  --ss-rule-bg: #2a1e1d;
+  --ss-rule-border: #5a2f2c;
+  --ss-rule-icon: #e88a80;
+  --ss-rule-remove: #c9a19c;
+  --ss-font-display: var(--font-fraunces), serif;
+
+  color-scheme: dark;
+  background: var(--ss-pine-900);
+  color: var(--ss-cream-100);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.secret-santa :focus-visible {
+  outline: 2px solid var(--ss-gold-400);
+  outline-offset: 2px;
+}
